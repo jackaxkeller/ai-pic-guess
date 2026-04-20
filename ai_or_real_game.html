@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI or Real? - Guessing Game</title>
+  <style>
+    :root {
+      --bg1: #0b1020;
+      --bg2: #161d36;
+      --panel: rgba(255,255,255,0.08);
+      --panel-strong: rgba(255,255,255,0.14);
+      --text: #eef2ff;
+      --muted: #b9c2e4;
+      --accent: #79c0ff;
+      --good: #7ee787;
+      --bad: #ff7b72;
+      --gold: #ffd866;
+      --shadow: 0 18px 60px rgba(0,0,0,0.35);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(121,192,255,0.15), transparent 32%),
+        radial-gradient(circle at top right, rgba(255,216,102,0.12), transparent 28%),
+        linear-gradient(140deg, var(--bg1), var(--bg2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    .panel, .game-card {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 22px;
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .stats {
+      display: grid;
+      gap: 12px;
+      margin: 18px 0 22px;
+    }
+
+    .stat {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat span:first-child {
+      color: var(--muted);
+    }
+
+    .stat strong {
+      font-size: 1.2rem;
+    }
+
+    .tiny-note {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    .game-card {
+      padding: 20px;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      gap: 18px;
+      min-height: 760px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .progress-shell {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .progress-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 300ms ease;
+    }
+
+    .image-frame {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 470px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    .image-frame img {
+      width: min(100%, 840px);
+      height: auto;
+      display: block;
+      max-height: 500px;
+      object-fit: contain;
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .image-tag {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(5, 8, 20, 0.75);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .prompt {
+      text-align: center;
+      font-size: clamp(1.2rem, 2vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 18px;
+      padding: 18px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(1px) scale(0.995); }
+    button:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+    .btn-real {
+      background: linear-gradient(135deg, #2ea043, #59d36f);
+    }
+
+    .btn-ai {
+      background: linear-gradient(135deg, #8957e5, #c297ff);
+    }
+
+    .bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .feedback {
+      min-height: 60px;
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .feedback.good { color: #d8ffe0; border-color: rgba(126,231,135,0.4); background: rgba(126,231,135,0.08); }
+    .feedback.bad { color: #ffe1df; border-color: rgba(255,123,114,0.4); background: rgba(255,123,114,0.08); }
+
+    .ghost-btn {
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.95rem;
+    }
+
+    .summary {
+      display: none;
+      margin-top: 6px;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      line-height: 1.5;
+    }
+
+    .summary strong {
+      color: white;
+      font-size: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .game-card { min-height: unset; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      .game-card, .panel { padding: 16px; border-radius: 20px; }
+      .controls { grid-template-columns: 1fr; }
+      .image-frame { min-height: 320px; }
+      .image-frame img { max-height: 340px; }
+      .bottom-row { align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <div class="pill">🖼️ Pattern-spotting arcade</div>
+      <h1>AI or Real?</h1>
+      <p class="subtitle">
+        Study the image, trust your tiny inner detective, and decide whether it looks AI-generated or real.
+        This demo ships with built-in illustrated scenes that are intentionally designed to feel more “AI-ish” or more “photo-ish”.
+      </p>
+
+      <div class="stats">
+        <div class="stat"><span>Score</span><strong id="scoreStat">0</strong></div>
+        <div class="stat"><span>Correct</span><strong id="correctStat">0</strong></div>
+        <div class="stat"><span>Streak</span><strong id="streakStat">0</strong></div>
+        <div class="stat"><span>Best Streak</span><strong id="bestStat">0</strong></div>
+      </div>
+
+      <button class="ghost-btn" id="shuffleBtn" type="button">Shuffle Deck</button>
+
+      <p class="tiny-note">
+        Keys: <strong>R</strong> = Real, <strong>A</strong> = AI-generated, <strong>N</strong> = Next, <strong>Enter</strong> = Restart when finished.
+      </p>
+      <p class="tiny-note">
+        Want to make it more authentic? Replace the <code>deck</code> array near the bottom of this file with your own image URLs or data URIs and labels.
+      </p>
+    </aside>
+
+    <main class="game-card">
+      <div class="topbar">
+        <div>
+          <div class="pill" id="roundPill">Round 1 of 10</div>
+        </div>
+        <div class="progress-shell">
+          <div class="progress-label">Progress</div>
+          <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </div>
+
+      <div class="image-frame">
+        <div class="image-tag">Look for weird texture, impossible details, uncanny polish, or plain old camera-chaos.</div>
+        <img id="sceneImage" alt="Guess whether the image is AI-generated or real" />
+      </div>
+
+      <div class="prompt" id="promptText">Is this image AI-generated or real?</div>
+
+      <div class="controls">
+        <button class="btn-real" id="realBtn" type="button">📷 Guess Real</button>
+        <button class="btn-ai" id="aiBtn" type="button">✨ Guess AI-Generated</button>
+      </div>
+
+      <div class="bottom-row">
+        <div class="feedback" id="feedbackBox">Pick a side. Tiny courtroom rules apply.</div>
+        <button class="ghost-btn" id="nextBtn" type="button" disabled>Next Image</button>
+      </div>
+
+      <div class="summary" id="summaryBox"></div>
+    </main>
+  </div>
+
+  <script>
+    function svgData(svg) {
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const deckMaster = [
+      {
+        label: 'real',
+        title: 'forest',
+        src: 'https://tse3.mm.bing.net/th/id/OIP.pxM5qnOW40WrVxKLOJrHJQHaFj?rs=1&pid=ImgDetMain&o=7&rm=3'
+      },
+      {
+        label: 'real',
+        title: 'cafe',
+        src: ''
+      },
+      {
+        label: 'ai',
+        title: 'Portrait with too-perfect eyes and glossy symmetry',
+        src: ''
+      },
+      {
+        label: 'real',
+        title: 'Rainy street with slight blur and uneven framing',
+        src: ''
+      },
+      {
+        label: 'ai',
+        title: 'Dreamy floating island with suspicious perfection',
+        src: ''
+      },
+      {
+        label: 'real',
+        title: 'Kitchen counter with mundane clutter',
+        src: ''
+      },
+      {
+        label: 'ai',
+        title: 'Too-clean cyberpunk alley with cinematic fog',
+        src: ''
+      },
+      {
+        label: 'real',
+        title: 'Dog photo vibe with awkward crop and backyard lighting',
+        src: ''
+      }
+      {
+        label: 'ai',
+        title: 'Mystic cathedral where every light flare is suspiciously gorgeous',
+        src: ''
+      },
+      {
+        label: 'real',
+        title: 'Bedroom shelf snapshot with ordinary imperfections',
+        src: ''
+      }
+    ];
+
+    let deck = [];
+    let currentIndex = 0;
+    let answered = false;
+    let score = 0;
+    let correct = 0;
+    let streak = 0;
+    let bestStreak = 0;
+
+    const sceneImage = document.getElementById('sceneImage');
+    const promptText = document.getElementById('promptText');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const scoreStat = document.getElementById('scoreStat');
+    const correctStat = document.getElementById('correctStat');
+    const streakStat = document.getElementById('streakStat');
+    const bestStat = document.getElementById('bestStat');
+    const roundPill = document.getElementById('roundPill');
+    const progressFill = document.getElementById('progressFill');
+    const nextBtn = document.getElementById('nextBtn');
+    const summaryBox = document.getElementById('summaryBox');
+    const realBtn = document.getElementById('realBtn');
+    const aiBtn = document.getElementById('aiBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function resetGame() {
+      deck = shuffle([...deckMaster]);
+      currentIndex = 0;
+      answered = false;
+      score = 0;
+      correct = 0;
+      streak = 0;
+      bestStreak = 0;
+      summaryBox.style.display = 'none';
+      updateStats();
+      renderCard();
+    }
+
+    function updateStats() {
+      scoreStat.textContent = score;
+      correctStat.textContent = correct;
+      streakStat.textContent = streak;
+      bestStat.textContent = bestStreak;
+      const pct = deck.length ? (currentIndex / deck.length) * 100 : 0;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    function renderCard() {
+      const card = deck[currentIndex];
+      if (!card) {
+        endGame();
+        return;
+      }
+      sceneImage.src = card.src;
+      promptText.textContent = 'Is this image AI-generated or real?';
+      feedbackBox.className = 'feedback';
+      feedbackBox.textContent = 'Pick a side. Tiny courtroom rules apply.';
+      roundPill.textContent = `Round ${currentIndex + 1} of ${deck.length}`;
+      nextBtn.disabled = true;
+      realBtn.disabled = false;
+      aiBtn.disabled = false;
+      answered = false;
+      updateStats();
+    }
+
+    function makeFeedback(isCorrect, actualLabel, title) {
+      const explanations = {
+        ai: 'Marked as AI-generated. Telltale clues often include surreal polish, hyper-clean composition, symmetry that feels a little too enchanted, or details that seem cosmetically perfect.',
+        real: 'Marked as real. Real photos often carry tiny chaos: awkward crop, uneven lighting, mild blur, clutter, texture noise, or everyday imperfections that cameras happily preserve.'
+      };
+      return `${isCorrect ? 'Correct.' : 'Not this time.'} ${title}. ${explanations[actualLabel]}`;
+    }
+
+    function answer(choice) {
+      if (answered || currentIndex >= deck.length) return;
+      answered = true;
+
+      const card = deck[currentIndex];
+      const isCorrect = choice === card.label;
+
+      if (isCorrect) {
+        score += 10;
+        correct += 1;
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+        feedbackBox.className = 'feedback good';
+      } else {
+        score = Math.max(0, score - 4);
+        streak = 0;
+        feedbackBox.className = 'feedback bad';
+      }
+
+      feedbackBox.textContent = makeFeedback(isCorrect, card.label, card.title);
+      promptText.textContent = `Answer: ${card.label === 'ai' ? 'AI-generated' : 'Real'}`;
+      nextBtn.disabled = false;
+      realBtn.disabled = true;
+      aiBtn.disabled = true;
+      updateStats();
+    }
+
+    function nextCard() {
+      if (!answered) return;
+      currentIndex += 1;
+      if (currentIndex >= deck.length) {
+        endGame();
+      } else {
+        renderCard();
+      }
+    }
+
+    function endGame() {
+      progressFill.style.width = '100%';
+      roundPill.textContent = `Finished • ${correct}/${deck.length} correct`;
+      realBtn.disabled = true;
+      aiBtn.disabled = true;
+      nextBtn.disabled = false;
+      nextBtn.textContent = 'Play Again';
+      feedbackBox.className = 'feedback good';
+      feedbackBox.textContent = 'Deck complete. Time for the score confetti, minus the cleanup bill.';
+      const percent = Math.round((correct / deck.length) * 100);
+      let rank = 'Rookie eye';
+      if (percent >= 90) rank = 'Forgery falcon';
+      else if (percent >= 70) rank = 'Texture detective';
+      else if (percent >= 50) rank = 'Uncanny valley scout';
+
+      summaryBox.style.display = 'block';
+      summaryBox.innerHTML = `
+        <strong>${rank}</strong><br>
+        Final score: <strong>${score}</strong><br>
+        Accuracy: <strong>${correct}/${deck.length}</strong> (${percent}%)<br>
+        Best streak: <strong>${bestStreak}</strong><br><br>
+        Press <strong>Play Again</strong> or hit <strong>Enter</strong> to reshuffle the deck and run another round.
+      `;
+    }
+
+    realBtn.addEventListener('click', () => answer('real'));
+    aiBtn.addEventListener('click', () => answer('ai'));
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex >= deck.length) {
+        nextBtn.textContent = 'Next Image';
+        resetGame();
+      } else {
+        nextCard();
+      }
+    });
+    shuffleBtn.addEventListener('click', resetGame);
+
+    window.addEventListener('keydown', (event) => {
+      const key = event.key.toLowerCase();
+      if (key === 'r' && !realBtn.disabled) answer('real');
+      if (key === 'a' && !aiBtn.disabled) answer('ai');
+      if (key === 'n' && !nextBtn.disabled && currentIndex < deck.length) nextCard();
+      if (event.key === 'Enter' && currentIndex >= deck.length) {
+        nextBtn.textContent = 'Next Image';
+        resetGame();
+      }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
